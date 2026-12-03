@@ -712,7 +712,7 @@
   // for the new player and their guardian (under whichever account approves the import).
   // Shown in Nastavení — lets us tell at a glance whether a device is still running an older
   // cached copy of the app. Bump on every deploy.
-  var APP_VERSION = '24. 11. 2026 – nové okno přesunu do vyřazených';
+  var APP_VERSION = '3. 12. 2026 – hledání ve Vyřazených';
   var SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/contacts https://www.googleapis.com/auth/gmail.send';
   // "Můj disk / FK Slovany Pardubice / Fotky hráčů" on hoseck.petr@gmail.com.
   // Files are named "Příjmení Jméno.<ext>" — matched against each player's prijmeni+jmeno.
@@ -2285,7 +2285,7 @@
   function onTopSearch_(v) {
     state.q = v;
     syncTopSearchState_();
-    if (state.view !== 'list' && state.view !== 'map') state.view = 'list';
+    if (state.view !== 'list' && state.view !== 'map' && state.view !== 'vyrazeni') state.view = 'list';
     var fp = document.getElementById('sidebarSearch');
     if (fp && fp !== document.activeElement) fp.value = v;
     render();
@@ -2541,7 +2541,10 @@
     render();
   }
   function renderVyrazeniView() {
-    var players = (DATA.vyrazeni || []).slice().sort(function(a, b) {
+    var all = DATA.vyrazeni || [];
+    // The search box works here too (same rules as for active players: name, guardians,
+    // phones, e-mails, address, note, IDs — diacritics ignored).
+    var players = all.filter(function(p) { return !state.q || playerMatchesQuery_(p, state.q); }).sort(function(a, b) {
       return (b.datumVyrazeni || '').localeCompare(a.datumVyrazeni || '');
     });
     var rows = players.map(function(p) {
@@ -2558,9 +2561,9 @@
          showChecklist: false,
          clickAction: function(p) { return 'openVyrazeniDetail(' + p.sheetRow + ')'; }
        })) :
-      '<div class="loading">Žádní vyřazení hráči.</div>';
+      '<div class="loading">' + (state.q && all.length ? 'Žádný vyřazený hráč neodpovídá hledání „' + esc(state.q) + '“.' : 'Žádní vyřazení hráči.') + '</div>';
 
-    return '<div class="list-page"><div class="header"><h1>Vyřazení hráči</h1><div class="header-tools-slot"></div><div class="count">' + players.length + ' hráčů</div></div>' +
+    return '<div class="list-page"><div class="header"><h1>Vyřazení hráči</h1><div class="header-tools-slot"></div><div class="count">' + (state.q ? players.length + ' z ' + all.length : players.length) + ' hráčů</div></div>' +
       '<div style="font-size:11px;color:#5a6169;margin-bottom:10px;">Přehled hráčů přesunutých v tabulce do listu "Vyřazené". Pouze pro čtení.</div>' +
       listHtml + '</div>';
   }
